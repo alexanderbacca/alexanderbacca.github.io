@@ -1,18 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <title>Roommates Expenses</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Set theme before paint to avoid a flash of the wrong mode -->
+  <script>
+    (function () {
+      var saved = localStorage.getItem("roommates_theme_v1");
+      if (saved === "light") {
+        document.documentElement.classList.remove("dark");
+      } else {
+        document.documentElement.classList.add("dark");
+      }
+    })();
+  </script>
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class"
+    };
+  </script>
   <style>
-    /* Smooth focus outlines for accessibility */
     input:focus, button:focus {
       outline: 2px solid #10b981;
       outline-offset: 2px;
     }
-    /* Hide scrollbar for history list but keep it scrollable */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -20,7 +34,6 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    /* Number input: remove native spinner for a cleaner dark field */
     input[type="number"]::-webkit-outer-spin-button,
     input[type="number"]::-webkit-inner-spin-button {
       -webkit-appearance: none;
@@ -31,52 +44,66 @@
     }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen">
+<body class="bg-gray-50 dark:bg-slate-950 text-gray-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
   <div class="max-w-md mx-auto px-4 py-6">
     <!-- Header -->
-    <header class="mb-6">
-      <h1 class="text-2xl font-bold text-center text-slate-50">💰 Roommates Expenses</h1>
-      <p class="text-sm text-center text-slate-400 mt-1">
+    <header class="mb-6 relative">
+      <button
+        type="button"
+        id="themeToggleBtn"
+        aria-label="Toggle dark mode"
+        class="absolute right-0 top-0 w-9 h-9 flex items-center justify-center rounded-full border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700 transition"
+      >
+        <svg id="sunIcon" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg id="moonIcon" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+        </svg>
+      </button>
+      <h1 class="text-2xl font-bold text-center text-gray-900 dark:text-slate-50">💰 Roommates Expenses</h1>
+      <p class="text-sm text-center text-gray-600 dark:text-slate-400 mt-1">
         Track shared costs quickly on your phone
       </p>
     </header>
 
     <!-- Main Form -->
-    <form id="expenseForm" class="bg-slate-900 border border-slate-800 rounded-2xl shadow-lg shadow-black/40 p-4 mb-6">
+    <form id="expenseForm" class="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl shadow-lg shadow-gray-200/60 dark:shadow-black/40 p-4 mb-6">
       <!-- Roommate Name: custom dropdown -->
       <div class="mb-4">
-        <label class="block text-sm font-semibold mb-2 text-slate-200" id="roommateLabel">🧑 Roommate Name</label>
+        <label class="block text-sm font-semibold mb-2 text-gray-800 dark:text-slate-200" id="roommateLabel">🧑 Roommate Name</label>
         <div class="relative">
           <button
             type="button"
             id="roommateDropdownBtn"
-            class="w-full flex items-center justify-between border border-slate-700 bg-slate-800 rounded-lg px-3 py-2 text-left text-slate-100"
+            class="w-full flex items-center justify-between border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-3 py-2 text-left text-gray-900 dark:text-slate-100"
             aria-haspopup="listbox"
             aria-expanded="false"
             aria-labelledby="roommateLabel"
           >
-            <span id="roommateSelectedLabel" class="text-slate-400">Select roommate</span>
-            <svg class="w-4 h-4 text-slate-400 transition-transform" id="roommateChevron" viewBox="0 0 20 20" fill="currentColor">
+            <span id="roommateSelectedLabel" class="text-gray-500 dark:text-slate-400">Select roommate</span>
+            <svg class="w-4 h-4 text-gray-400 dark:text-slate-400 transition-transform" id="roommateChevron" viewBox="0 0 20 20" fill="currentColor">
               <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
             </svg>
           </button>
           <ul
             id="roommateDropdownList"
-            class="hidden absolute z-10 mt-1 w-full bg-slate-800 border border-slate-700 rounded-lg overflow-hidden shadow-lg shadow-black/50"
+            class="hidden absolute z-10 mt-1 w-full bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg overflow-hidden shadow-lg shadow-gray-300/50 dark:shadow-black/50"
             role="listbox"
             tabindex="-1"
           >
-            <li data-value="Alex" role="option" class="roommate-option px-3 py-2 cursor-pointer text-slate-100 hover:bg-slate-700 flex items-center justify-between">
+            <li data-value="Alex" role="option" class="roommate-option px-3 py-2 cursor-pointer text-gray-900 dark:text-slate-100 hover:bg-gray-100 dark:hover:bg-slate-700 flex items-center justify-between">
               <span>Alex</span>
-              <svg class="w-4 h-4 text-emerald-400 hidden check-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 5.29a1 1 0 00-1.408-1.42l-6.61 6.54-2.98-2.95a1 1 0 00-1.41 1.42l3.69 3.65a1 1 0 001.41 0l7.31-7.24z" clip-rule="evenodd" /></svg>
+              <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 hidden check-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 5.29a1 1 0 00-1.408-1.42l-6.61 6.54-2.98-2.95a1 1 0 00-1.41 1.42l3.69 3.65a1 1 0 001.41 0l7.31-7.24z" clip-rule="evenodd" /></svg>
             </li>
-            <li data-value="Fercho" role="option" class="roommate-option px-3 py-2 cursor-pointer text-slate-100 hover:bg-slate-700 flex items-center justify-between">
+            <li data-value="Fercho" role="option" class="roommate-option px-3 py-2 cursor-pointer text-gray-900 dark:text-slate-100 hover:bg-gray-100 dark:hover:bg-slate-700 flex items-center justify-between">
               <span>Fercho</span>
-              <svg class="w-4 h-4 text-emerald-400 hidden check-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 5.29a1 1 0 00-1.408-1.42l-6.61 6.54-2.98-2.95a1 1 0 00-1.41 1.42l3.69 3.65a1 1 0 001.41 0l7.31-7.24z" clip-rule="evenodd" /></svg>
+              <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 hidden check-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 5.29a1 1 0 00-1.408-1.42l-6.61 6.54-2.98-2.95a1 1 0 00-1.41 1.42l3.69 3.65a1 1 0 001.41 0l7.31-7.24z" clip-rule="evenodd" /></svg>
             </li>
-            <li data-value="Jesik" role="option" class="roommate-option px-3 py-2 cursor-pointer text-slate-100 hover:bg-slate-700 flex items-center justify-between">
+            <li data-value="Jesik" role="option" class="roommate-option px-3 py-2 cursor-pointer text-gray-900 dark:text-slate-100 hover:bg-gray-100 dark:hover:bg-slate-700 flex items-center justify-between">
               <span>Jesik</span>
-              <svg class="w-4 h-4 text-emerald-400 hidden check-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 5.29a1 1 0 00-1.408-1.42l-6.61 6.54-2.98-2.95a1 1 0 00-1.41 1.42l3.69 3.65a1 1 0 001.41 0l7.31-7.24z" clip-rule="evenodd" /></svg>
+              <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 hidden check-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 5.29a1 1 0 00-1.408-1.42l-6.61 6.54-2.98-2.95a1 1 0 00-1.41 1.42l3.69 3.65a1 1 0 001.41 0l7.31-7.24z" clip-rule="evenodd" /></svg>
             </li>
           </ul>
         </div>
@@ -85,23 +112,23 @@
 
       <!-- Payment Method -->
       <fieldset class="mb-4">
-        <legend class="text-sm font-semibold mb-2 text-slate-200">💳 Payment Method</legend>
+        <legend class="text-sm font-semibold mb-2 text-gray-800 dark:text-slate-200">💳 Payment Method</legend>
         <div class="grid grid-cols-3 gap-2">
           <label class="cursor-pointer">
             <input type="radio" name="payment" value="Cash" class="peer sr-only" required />
-            <div class="text-center border border-slate-700 bg-slate-800 text-slate-300 rounded-lg p-2 peer-checked:bg-amber-500/20 peer-checked:border-amber-400 peer-checked:text-amber-200 transition">
+            <div class="text-center border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-300 rounded-lg p-2 peer-checked:bg-amber-100 dark:peer-checked:bg-amber-500/20 peer-checked:border-amber-400 peer-checked:text-amber-800 dark:peer-checked:text-amber-200 transition">
               Cash
             </div>
           </label>
           <label class="cursor-pointer">
             <input type="radio" name="payment" value="Nequi" class="peer sr-only" required />
-            <div class="text-center border border-slate-700 bg-slate-800 text-slate-300 rounded-lg p-2 peer-checked:bg-amber-500/20 peer-checked:border-amber-400 peer-checked:text-amber-200 transition">
+            <div class="text-center border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-300 rounded-lg p-2 peer-checked:bg-amber-100 dark:peer-checked:bg-amber-500/20 peer-checked:border-amber-400 peer-checked:text-amber-800 dark:peer-checked:text-amber-200 transition">
               Nequi
             </div>
           </label>
           <label class="cursor-pointer">
             <input type="radio" name="payment" value="Credit Card" class="peer sr-only" required />
-            <div class="text-center border border-slate-700 bg-slate-800 text-slate-300 rounded-lg p-2 peer-checked:bg-amber-500/20 peer-checked:border-amber-400 peer-checked:text-amber-200 transition">
+            <div class="text-center border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-300 rounded-lg p-2 peer-checked:bg-amber-100 dark:peer-checked:bg-amber-500/20 peer-checked:border-amber-400 peer-checked:text-amber-800 dark:peer-checked:text-amber-200 transition">
               Card
             </div>
           </label>
@@ -110,7 +137,7 @@
 
       <!-- Item Description -->
       <div class="mb-4">
-        <label for="description" class="block text-sm font-semibold mb-1 text-slate-200">
+        <label for="description" class="block text-sm font-semibold mb-1 text-gray-800 dark:text-slate-200">
           📝 Item Description
         </label>
         <input
@@ -118,14 +145,14 @@
           id="description"
           name="description"
           placeholder="e.g. Groceries, Gas, Cleaning supplies"
-          class="w-full border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+          class="w-full border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
           required
         />
       </div>
 
       <!-- Amount in COP -->
       <div class="mb-5">
-        <label for="amount" class="block text-sm font-semibold mb-1 text-slate-200">
+        <label for="amount" class="block text-sm font-semibold mb-1 text-gray-800 dark:text-slate-200">
           💵 Amount (COP)
         </label>
         <input
@@ -134,7 +161,7 @@
           name="amount"
           placeholder="e.g. 5000"
           min="1"
-          class="w-full border border-slate-700 bg-slate-800 text-slate-100 placeholder-slate-500 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+          class="w-full border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
           required
         />
       </div>
@@ -142,7 +169,7 @@
       <!-- Submit Button -->
       <button
         type="submit"
-        class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold py-3 rounded-lg transition"
+        class="w-full bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 font-semibold py-3 rounded-lg transition"
       >
         ✅ Submit Expense
       </button>
@@ -152,23 +179,15 @@
     </form>
 
     <!-- Local History -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl shadow-lg shadow-black/40 p-4 mb-6">
-      <h2 class="text-lg font-bold mb-3 text-slate-50">🕒 Last 10 Expenses</h2>
+    <section class="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl shadow-lg shadow-gray-200/60 dark:shadow-black/40 p-4 mb-6">
+      <h2 class="text-lg font-bold mb-3 text-gray-900 dark:text-slate-50">🕒 Last 10 Expenses</h2>
       <div id="historyList" class="space-y-3 max-h-64 overflow-y-auto no-scrollbar">
-        <!-- History items will be injected here by JS -->
-        <p class="text-sm text-slate-500 text-center">No expenses yet.</p>
+        <p class="text-sm text-gray-500 dark:text-slate-500 text-center">No expenses yet.</p>
       </div>
     </section>
 
     <!-- Link to Google Sheet -->
-    
-      href="https://docs.google.com/spreadsheets/d/1NZNL0n2PPj6lUv5xmSIQQXSsIjAcaxGZ27E2mICEzSg/edit?usp=sharing"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="block text-center bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold py-3 rounded-lg transition"
-    >
-      📊 Open Google Sheet
-    </a>
+    <a href="https://docs.google.com/spreadsheets/d/1NZNL0n2PPj6lUv5xmSIQQXSsIjAcaxGZ27E2mICEzSg/edit?usp=sharing" target="_blank" rel="noopener noreferrer" class="block text-center bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100 font-semibold py-3 rounded-lg transition">📊 Open Google Sheet</a>
   </div>
 
   <script>
@@ -176,25 +195,43 @@
     // CONFIGURATION
     // =========================
 
-    // Your Google Form action URL (ends with /formResponse)
     const FORM_ACTION_URL =
       "https://docs.google.com/forms/d/e/1FAIpQLSfyQkJkif26fBe5jWBwZDulrWQNouejWxfEGNydyF_0IdMw6w/formResponse";
 
-    // Entry IDs extracted from your pre-filled link
     const ENTRY_IDS = {
-      roommate: "entry.27133099",        // Roommate Name
-      payment: "entry.1997535096",       // Payment Method
-      description: "entry.2099495493",   // Item Description
-      amount: "entry.1008881776"         // Amount in COP
+      roommate: "entry.27133099",
+      payment: "entry.1997535096",
+      description: "entry.2099495493",
+      amount: "entry.1008881776"
     };
 
-    // localStorage keys
     const HISTORY_KEY = "roommates_expenses_history_v1";
     const PENDING_KEY = "roommates_pending_submissions_v1";
     const ROOMMATE_KEY = "roommates_selected_name_v1";
+    const THEME_KEY = "roommates_theme_v1";
 
-    // Max number of entries to keep in history
     const MAX_HISTORY = 10;
+
+    // =========================
+    // THEME TOGGLE
+    // =========================
+
+    const themeToggleBtn = document.getElementById("themeToggleBtn");
+    const sunIcon = document.getElementById("sunIcon");
+    const moonIcon = document.getElementById("moonIcon");
+
+    function applyTheme(theme) {
+      const isDark = theme === "dark";
+      document.documentElement.classList.toggle("dark", isDark);
+      moonIcon.classList.toggle("hidden", !isDark);
+      sunIcon.classList.toggle("hidden", isDark);
+      localStorage.setItem(THEME_KEY, theme);
+    }
+
+    themeToggleBtn.addEventListener("click", () => {
+      const isDark = document.documentElement.classList.contains("dark");
+      applyTheme(isDark ? "light" : "dark");
+    });
 
     // =========================
     // HELPERS
@@ -246,10 +283,6 @@
       savePending(pending);
     }
 
-    /**
-     * Add a new expense entry to history and persist to localStorage.
-     * `synced` marks whether it has actually reached the Google Form yet.
-     */
     function addExpenseToHistory(data, id, synced) {
       const history = loadHistory();
       const newEntry = {
@@ -281,7 +314,7 @@
 
       if (history.length === 0) {
         container.innerHTML = `
-          <p class="text-sm text-slate-500 text-center">No expenses yet.</p>
+          <p class="text-sm text-gray-500 dark:text-slate-500 text-center">No expenses yet.</p>
         `;
         return;
       }
@@ -293,27 +326,27 @@
         const localDate = new Date(entry.timestamp);
         const dateStr = localDate.toLocaleString();
         const pendingBadge = entry.synced === false
-          ? `<span class="text-amber-400 font-medium">⏳ Pending sync</span> • `
+          ? `<span class="text-amber-600 dark:text-amber-400 font-medium">⏳ Pending sync</span> • `
           : "";
 
         const item = document.createElement("div");
-        item.className = "border border-slate-800 rounded-lg p-3 bg-slate-800/60";
+        item.className = "border border-gray-200 dark:border-slate-800 rounded-lg p-3 bg-gray-50 dark:bg-slate-800/60";
 
         item.innerHTML = `
-          <div class="flex justify-between items-start">
-            <div class="text-sm">
-              <div class="font-semibold text-slate-100">
-                ${escapeHtml(roommate)} • ${escapeHtml(payment)}
-              </div>
-              <div class="text-slate-300">
+          <div class="flex justify-between items-start gap-3">
+            <div class="text-sm min-w-0 flex-1">
+              <div class="font-semibold text-gray-900 dark:text-slate-100 truncate" title="${escapeHtml(description)}">
                 ${escapeHtml(description)}
               </div>
-              <div class="text-slate-500 text-xs mt-1">
-                ${pendingBadge}${escapeHtml(amount)} COP • ${dateStr}
+              <div class="text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5">
+                ${escapeHtml(amount)} COP
+              </div>
+              <div class="text-gray-500 dark:text-slate-500 text-xs mt-1">
+                ${pendingBadge}${escapeHtml(roommate)} • ${escapeHtml(payment)} • ${dateStr}
               </div>
             </div>
             <button
-              class="ml-3 text-xs bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-semibold px-3 py-1 rounded transition"
+              class="ml-3 shrink-0 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3 py-1 rounded transition"
               data-entry-id="${entry.id}"
             >
               🔁 Re-send
@@ -344,7 +377,7 @@
       const history = loadHistory();
       const entry = history.find(e => e.id === entryId);
       if (!entry) {
-        showStatus("Entry not found.", "text-red-400");
+        showStatus("Entry not found.", "text-red-600 dark:text-red-400");
         return;
       }
 
@@ -356,10 +389,10 @@
         await submitToGoogleForm(entry.data);
         removePendingById(entryId);
         markHistorySynced(entryId);
-        showStatus("Re-sent successfully ✅", "text-emerald-400");
+        showStatus("Re-sent successfully ✅", "text-emerald-600 dark:text-emerald-400");
       } catch (err) {
         console.error(err);
-        showStatus("Re-send failed. Check connection.", "text-red-400");
+        showStatus("Re-send failed. Check connection.", "text-red-600 dark:text-red-400");
       } finally {
         buttonElement.textContent = originalText;
         buttonElement.disabled = false;
@@ -402,13 +435,15 @@
     function setRoommate(name, { persist = true } = {}) {
       roommateInput.value = name;
       roommateSelectedLabel.textContent = name;
-      roommateSelectedLabel.classList.remove("text-slate-400");
-      roommateSelectedLabel.classList.add("text-slate-100");
+      roommateSelectedLabel.classList.remove("text-gray-500", "dark:text-slate-400");
+      roommateSelectedLabel.classList.add("text-gray-900", "dark:text-slate-100");
 
       roommateList.querySelectorAll(".roommate-option").forEach(li => {
         const isSelected = li.getAttribute("data-value") === name;
-        li.classList.toggle("bg-emerald-500/10", isSelected);
-        li.classList.toggle("text-emerald-300", isSelected);
+        li.classList.toggle("bg-emerald-50", isSelected);
+        li.classList.toggle("dark:bg-emerald-500/10", isSelected);
+        li.classList.toggle("text-emerald-700", isSelected);
+        li.classList.toggle("dark:text-emerald-300", isSelected);
         li.querySelector(".check-icon").classList.toggle("hidden", !isSelected);
         li.setAttribute("aria-selected", isSelected ? "true" : "false");
       });
@@ -463,7 +498,6 @@
         },
         body: params.toString()
       });
-      // We intentionally ignore the response due to CORS restrictions.
     }
 
     // =========================
@@ -491,7 +525,7 @@
       savePending(stillPending);
 
       if (syncedCount > 0) {
-        showStatus(`Synced ${syncedCount} pending expense(s) ✅`, "text-emerald-400");
+        showStatus(`Synced ${syncedCount} pending expense(s) ✅`, "text-emerald-600 dark:text-emerald-400");
       }
     }
 
@@ -515,7 +549,7 @@
       };
 
       if (!expenseData.roommate || !expenseData.payment || !expenseData.description || !expenseData.amount) {
-        showStatus("Please fill all fields.", "text-red-400");
+        showStatus("Please fill all fields.", "text-red-600 dark:text-red-400");
         return;
       }
 
@@ -528,20 +562,18 @@
 
       try {
         if (!navigator.onLine) {
-          // Offline: queue for later and record locally right away
           queuePending(expenseData, entryId);
           addExpenseToHistory(expenseData, entryId, false);
-          showStatus("Offline — saved locally, will sync when back online 📴", "text-amber-400");
+          showStatus("Offline — saved locally, will sync when back online 📴", "text-amber-600 dark:text-amber-400");
         } else {
           try {
             await submitToGoogleForm(expenseData);
             addExpenseToHistory(expenseData, entryId, true);
-            showStatus("Expense submitted ✅", "text-emerald-400");
+            showStatus("Expense submitted ✅", "text-emerald-600 dark:text-emerald-400");
           } catch (err) {
-            // Online but the request itself failed — fall back to offline queue
             queuePending(expenseData, entryId);
             addExpenseToHistory(expenseData, entryId, false);
-            showStatus("Couldn't reach server — saved offline, will retry 📴", "text-amber-400");
+            showStatus("Couldn't reach server — saved offline, will retry 📴", "text-amber-600 dark:text-amber-400");
           }
         }
 
@@ -551,7 +583,7 @@
         document.getElementById("amount").value = "";
       } catch (err) {
         console.error(err);
-        showStatus("Submission failed. Check your connection.", "text-red-400");
+        showStatus("Submission failed. Check your connection.", "text-red-600 dark:text-red-400");
       } finally {
         submitBtn.textContent = originalText;
         submitBtn.disabled = false;
@@ -562,16 +594,15 @@
     // INITIALIZATION
     // =========================
 
-    // Restore previously selected roommate, if any
+    const savedTheme = localStorage.getItem(THEME_KEY) || "dark";
+    applyTheme(savedTheme);
+
     const savedRoommate = localStorage.getItem(ROOMMATE_KEY);
     if (savedRoommate) {
       setRoommate(savedRoommate, { persist: false });
     }
 
-    // Render existing history on load
     renderHistory();
-
-    // Attempt to sync any leftover offline submissions if we're already online
     syncPendingSubmissions();
   </script>
 </body>
