@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Roommates Expenses</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Smooth focus outlines for accessibility */
+    input:focus, button:focus {
+      outline: 2px solid #2563eb;
+      outline-offset: 2px;
+    }
+    /* Hide scrollbar for history list but keep it scrollable */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen">
+  <div class="max-w-md mx-auto px-4 py-6">
+    <!-- Header -->
+    <header class="mb-6">
+      <h1 class="text-2xl font-bold text-center">💰 Roommates Expenses</h1>
+      <p class="text-sm text-center text-gray-600 mt-1">
+        Track shared costs quickly on your phone
+      </p>
+    </header>
+
+    <!-- Main Form -->
+    <form id="expenseForm" class="bg-white rounded-xl shadow p-4 mb-6">
+      <!-- Roommate Name -->
+      <fieldset class="mb-4">
+        <legend class="text-sm font-semibold mb-2">🧑 Roommate Name</legend>
+        <div class="grid grid-cols-3 gap-2">
+          <label class="cursor-pointer">
+            <input type="radio" name="roommate" value="Alex" class="peer sr-only" required />
+            <div class="text-center border rounded-lg p-2 peer-checked:bg-blue-100 peer-checked:border-blue-500 transition">
+              Alex
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="roommate" value="Fercho" class="peer sr-only" required />
+            <div class="text-center border rounded-lg p-2 peer-checked:bg-blue-100 peer-checked:border-blue-500 transition">
+              Fercho
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="roommate" value="Jesik" class="peer sr-only" required />
+            <div class="text-center border rounded-lg p-2 peer-checked:bg-blue-100 peer-checked:border-blue-500 transition">
+              Jesik
+            </div>
+          </label>
+        </div>
+      </fieldset>
+
+      <!-- Payment Method -->
+      <fieldset class="mb-4">
+        <legend class="text-sm font-semibold mb-2">💳 Payment Method</legend>
+        <div class="grid grid-cols-3 gap-2">
+          <label class="cursor-pointer">
+            <input type="radio" name="payment" value="Cash" class="peer sr-only" required />
+            <div class="text-center border rounded-lg p-2 peer-checked:bg-green-100 peer-checked:border-green-500 transition">
+              Cash
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="payment" value="Nequi" class="peer sr-only" required />
+            <div class="text-center border rounded-lg p-2 peer-checked:bg-green-100 peer-checked:border-green-500 transition">
+              Nequi
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="payment" value="Credit Card" class="peer sr-only" required />
+            <div class="text-center border rounded-lg p-2 peer-checked:bg-green-100 peer-checked:border-green-500 transition">
+              Card
+            </div>
+          </label>
+        </div>
+      </fieldset>
+
+      <!-- Item Description -->
+      <div class="mb-4">
+        <label for="description" class="block text-sm font-semibold mb-1">
+          📝 Item Description
+        </label>
+        <input
+          type="text"
+          id="description"
+          name="description"
+          placeholder="e.g. Groceries, Gas, Cleaning supplies"
+          class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500"
+          required
+        />
+      </div>
+
+      <!-- Amount in COP -->
+      <div class="mb-5">
+        <label for="amount" class="block text-sm font-semibold mb-1">
+          💵 Amount (COP)
+        </label>
+        <input
+          type="number"
+          id="amount"
+          name="amount"
+          placeholder="e.g. 5000"
+          min="1"
+          class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500"
+          required
+        />
+      </div>
+
+      <!-- Submit Button -->
+      <button
+        type="submit"
+        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition"
+      >
+        ✅ Submit Expense
+      </button>
+
+      <!-- Status Message -->
+      <p id="statusMessage" class="text-center text-sm mt-3 hidden"></p>
+    </form>
+
+    <!-- Local History -->
+    <section class="bg-white rounded-xl shadow p-4 mb-6">
+      <h2 class="text-lg font-bold mb-3">🕒 Last 10 Expenses</h2>
+      <div id="historyList" class="space-y-3 max-h-64 overflow-y-auto no-scrollbar">
+        <!-- History items will be injected here by JS -->
+        <p class="text-sm text-gray-500 text-center">No expenses yet.</p>
+      </div>
+    </section>
+
+    <!-- Link to Google Sheet -->
+    <a
+      href="https://docs.google.com/spreadsheets/d/1NZNL0n2PPj6lUv5xmSIQQXSsIjAcaxGZ27E2mICEzSg/edit?usp=sharing"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="block text-center bg-gray-800 hover:bg-gray-900 text-white font-semibold py-3 rounded-lg transition"
+    >
+      📊 Open Google Sheet
+    </a>
+  </div>
+
+  <script>
+    // =========================
+    // CONFIGURATION
+    // =========================
+
+    // Your Google Form action URL (ends with /formResponse)
+    const FORM_ACTION_URL =
+      "https://docs.google.com/forms/d/e/1FAIpQLSfyQkJkif26fBe5jWBwZDulrWQNouejWxfEGNydyF_0IdMw6w/formResponse";
+
+    // Entry IDs extracted from your pre-filled link
+    const ENTRY_IDS = {
+      roommate: "entry.27133099",        // Roommate Name
+      payment: "entry.1997535096",       // Payment Method
+      description: "entry.2099495493",   // Item Description
+      amount: "entry.1008881776"         // Amount in COP
+    };
+
+    // localStorage key for history
+    const HISTORY_KEY = "roommates_expenses_history_v1";
+
+    // Max number of entries to keep in history
+    const MAX_HISTORY = 10;
+
+    // =========================
+    // HELPERS
+    // =========================
+
+    /**
+     * Get current ISO timestamp (for record-keeping in history).
+     * The Google Form itself does not receive this; it's only for local history.
+     */
+    function getLocalTimestamp() {
+      return new Date().toISOString();
+    }
+
+    /**
+     * Load history array from localStorage.
+     * Returns an array of expense objects.
+     */
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+        return [];
+      } catch {
+        return [];
+      }
+    }
+
+    /**
+     * Save history array to localStorage.
+     * Keeps only the last MAX_HISTORY entries (newest at the end).
+     */
+    function saveHistory(history) {
+      // Ensure we only keep the last MAX_HISTORY entries
+      const trimmed = history.slice(-MAX_HISTORY);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed));
+    }
+
+    /**
+     * Add a new expense entry to history and persist to localStorage.
+     * Each entry has:
+     * - id: simple timestamp-based id
+     * - timestamp: ISO string when it was created locally
+     * - data: { roommate, payment, description, amount }
+     */
+    function addExpenseToHistory(data) {
+      const history = loadHistory();
+      const newEntry = {
+        id: "exp_" + Date.now(),
+        timestamp: getLocalTimestamp(),
+        data: { ...data }
+      };
+      history.push(newEntry);
+      saveHistory(history);
+      renderHistory();
+    }
+
+    /**
+     * Render the last 10 expenses in the UI.
+     * Each item shows:
+     * - Roommate + Payment + Description + Amount
+     * - Local timestamp
+     * - A "Re-send" button that re-submits to Google Form
+     */
+    function renderHistory() {
+      const history = loadHistory();
+      const container = document.getElementById("historyList");
+      container.innerHTML = "";
+
+      if (history.length === 0) {
+        container.innerHTML = `
+          <p class="text-sm text-gray-500 text-center">No expenses yet.</p>
+        `;
+        return;
+      }
+
+      // Show newest first in the UI (reverse copy)
+      const reversed = [...history].reverse();
+
+      reversed.forEach(entry => {
+        const { roommate, payment, description, amount } = entry.data;
+        const localDate = new Date(entry.timestamp);
+        const dateStr = localDate.toLocaleString(); // localized date/time string
+
+        const item = document.createElement("div");
+        item.className = "border rounded-lg p-3 bg-gray-50";
+
+        item.innerHTML = `
+          <div class="flex justify-between items-start">
+            <div class="text-sm">
+              <div class="font-semibold">
+                ${escapeHtml(roommate)} • ${escapeHtml(payment)}
+              </div>
+              <div class="text-gray-700">
+                ${escapeHtml(description)}
+              </div>
+              <div class="text-gray-500 text-xs mt-1">
+                ${escapeHtml(amount)} COP • ${dateStr}
+              </div>
+            </div>
+            <button
+              class="ml-3 text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded transition"
+              data-entry-id="${entry.id}"
+            >
+              🔁 Re-send
+            </button>
+          </div>
+        `;
+
+        container.appendChild(item);
+      });
+
+      // Attach click listeners to Re-send buttons
+      container.querySelectorAll("button[data-entry-id]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const entryId = btn.getAttribute("data-entry-id");
+          await handleResend(entryId, btn);
+        });
+      });
+    }
+
+    /**
+     * Simple HTML escape to avoid injection in history list.
+     */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /**
+     * Handle re-send of a specific history entry.
+     * Re-uses the same submit logic as the main form.
+     */
+    async function handleResend(entryId, buttonElement) {
+      const history = loadHistory();
+      const entry = history.find(e => e.id === entryId);
+      if (!entry) {
+        showStatus("Entry not found.", "text-red-600");
+        return;
+      }
+
+      const originalText = buttonElement.textContent;
+      buttonElement.textContent = "⏳ Sending...";
+      buttonElement.disabled = true;
+
+      try {
+        await submitToGoogleForm(entry.data);
+        showStatus("Re-sent successfully ✅", "text-green-600");
+      } catch (err) {
+        console.error(err);
+        showStatus("Re-send failed. Check connection.", "text-red-600");
+      } finally {
+        buttonElement.textContent = originalText;
+        buttonElement.disabled = false;
+      }
+    }
+
+    /**
+     * Show a temporary status message under the main form.
+     */
+    function showStatus(message, colorClass) {
+      const statusEl = document.getElementById("statusMessage");
+      statusEl.textContent = message;
+      statusEl.className = `text-center text-sm mt-3 ${colorClass}`;
+      statusEl.classList.remove("hidden");
+
+      setTimeout(() => {
+        statusEl.classList.add("hidden");
+      }, 3500);
+    }
+
+    // =========================
+    // FORM SUBMISSION LOGIC
+    // =========================
+
+    /**
+     * Submit expense data to Google Form in the background.
+     * Uses fetch with mode: 'no-cors' so the browser doesn't block the request.
+     * Note: With no-cors, we can't read the response, but the POST still goes through.
+     */
+    async function submitToGoogleForm(data) {
+      const params = new URLSearchParams();
+      params.append(ENTRY_IDS.roommate, data.roommate);
+      params.append(ENTRY_IDS.payment, data.payment);
+      params.append(ENTRY_IDS.description, data.description);
+      params.append(ENTRY_IDS.amount, String(data.amount));
+
+      // We do NOT send date to the form; Google Forms records its own timestamp.
+      // If you ever want to send a custom date, you'd add another question + entry ID.
+
+      await fetch(FORM_ACTION_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: params.toString()
+      });
+      // We intentionally ignore the response due to CORS restrictions.
+    }
+
+    // =========================
+    // MAIN FORM HANDLER
+    // =========================
+
+    const form = document.getElementById("expenseForm");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const formData = new FormData(form);
+      const expenseData = {
+        roommate: formData.get("roommate"),
+        payment: formData.get("payment"),
+        description: formData.get("description"),
+        amount: formData.get("amount")
+      };
+
+      // Basic validation (HTML already enforces required fields)
+      if (!expenseData.roommate || !expenseData.payment || !expenseData.description || !expenseData.amount) {
+        showStatus("Please fill all fields.", "text-red-600");
+        return;
+      }
+
+      const submitBtn = form.querySelector("button[type='submit']");
+      const originalText = submitBtn.textContent;
+      submitBtn.textContent = "⏳ Sending...";
+      submitBtn.disabled = true;
+
+      try {
+        // 1. Send to Google Form
+        await submitToGoogleForm(expenseData);
+
+        // 2. Save to local history (last 10 entries)
+        addExpenseToHistory(expenseData);
+
+        showStatus("Expense submitted ✅", "text-green-600");
+
+        // Reset form fields
+        form.reset();
+      } catch (err) {
+        console.error(err);
+        showStatus("Submission failed. Check your connection.", "text-red-600");
+      } finally {
+        submitBtn.textContent = originalText;
+        submitBtn.disabled = false;
+      }
+    });
+
+    // =========================
+    // INITIALIZATION
+    // =========================
+
+    // Render existing history on load
+    renderHistory();
+  </script>
+</body>
+</html>
