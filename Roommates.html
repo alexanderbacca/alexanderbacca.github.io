@@ -150,17 +150,18 @@
         />
       </div>
 
-      <!-- Amount in COP -->
+      <!-- Amount in COP (thousands) -->
       <div class="mb-5">
         <label for="amount" class="block text-sm font-semibold mb-1 text-gray-800 dark:text-slate-200">
-          💵 Amount (COP)
+          💵 Amount (COP) in thousands
         </label>
         <input
           type="number"
           id="amount"
           name="amount"
-          placeholder="e.g. 5000"
-          min="1"
+          placeholder="e.g. 5.5"
+          min="0.01"
+          step="0.01"
           class="w-full border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder-gray-400 dark:placeholder-slate-500 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
           required
         />
@@ -190,6 +191,23 @@
     <a href="https://docs.google.com/spreadsheets/d/1NZNL0n2PPj6lUv5xmSIQQXSsIjAcaxGZ27E2mICEzSg/edit?usp=sharing" target="_blank" rel="noopener noreferrer" class="block text-center bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 border border-gray-300 dark:border-slate-700 text-gray-900 dark:text-slate-100 font-semibold py-3 rounded-lg transition">📊 Open Google Sheet</a>
   </div>
 
+  <!-- Large Amount Confirmation Modal -->
+  <div id="largeAmountModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 dark:bg-black/70">
+    <div class="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl shadow-xl max-w-sm w-full p-5 text-center">
+      <div class="text-4xl mb-2">🤔</div>
+      <p class="text-gray-900 dark:text-slate-100 font-semibold mb-1">Are you sure you mean more than a million?</p>
+      <p id="largeAmountDetail" class="text-sm text-gray-500 dark:text-slate-400 mb-4"></p>
+      <div class="flex gap-2">
+        <button type="button" id="editLargeAmountBtn" class="flex-1 border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-slate-200 font-semibold py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition">
+          ✏️ Let me edit
+        </button>
+        <button type="button" id="confirmLargeAmountBtn" class="flex-1 bg-emerald-600 dark:bg-emerald-500 hover:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 font-semibold py-2 rounded-lg transition">
+          ✅ Yes, continue
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================
     // CONFIGURATION
@@ -211,6 +229,9 @@
     const THEME_KEY = "roommates_theme_v1";
 
     const MAX_HISTORY = 10;
+    const LARGE_AMOUNT_THRESHOLD = 1000; // in thousands => 1,000,000 COP
+
+    let pendingExpenseData = null;
 
     // =========================
     // THEME TOGGLE
@@ -339,7 +360,7 @@
                 ${escapeHtml(description)}
               </div>
               <div class="text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5">
-                ${escapeHtml(amount)} COP
+                ${escapeHtml(amount)} (thousands COP)
               </div>
               <div class="text-gray-500 dark:text-slate-500 text-xs mt-1">
                 ${pendingBadge}${escapeHtml(roommate)} • ${escapeHtml(payment)} • ${dateStr}
@@ -476,7 +497,50 @@
     });
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeRoommateDropdown();
+      if (e.key === "Escape") {
+        closeRoommateDropdown();
+        hideLargeAmountModal();
+      }
+    });
+
+    // =========================
+    // LARGE AMOUNT CONFIRMATION MODAL
+    // =========================
+
+    const largeAmountModal = document.getElementById("largeAmountModal");
+    const largeAmountDetail = document.getElementById("largeAmountDetail");
+    const confirmLargeAmountBtn = document.getElementById("confirmLargeAmountBtn");
+    const editLargeAmountBtn = document.getElementById("editLargeAmountBtn");
+
+    function formatCOP(value) {
+      return new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 }).format(value);
+    }
+
+    function showLargeAmountModal(expenseData, amountValue) {
+      pendingExpenseData = expenseData;
+      largeAmountDetail.textContent =
+        `${expenseData.amount} thousand ≈ ${formatCOP(amountValue * 1000)} COP`;
+      largeAmountModal.classList.remove("hidden");
+    }
+
+    function hideLargeAmountModal() {
+      largeAmountModal.classList.add("hidden");
+      pendingExpenseData = null;
+    }
+
+    confirmLargeAmountBtn.addEventListener("click", async () => {
+      const data = pendingExpenseData;
+      hideLargeAmountModal();
+      if (data) await processSubmission(data);
+    });
+
+    editLargeAmountBtn.addEventListener("click", () => {
+      hideLargeAmountModal();
+      document.getElementById("amount").focus();
+    });
+
+    largeAmountModal.addEventListener("click", (e) => {
+      if (e.target === largeAmountModal) hideLargeAmountModal();
     });
 
     // =========================
@@ -537,22 +601,7 @@
 
     const form = document.getElementById("expenseForm");
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-
-      const formData = new FormData(form);
-      const expenseData = {
-        roommate: formData.get("roommate"),
-        payment: formData.get("payment"),
-        description: formData.get("description"),
-        amount: formData.get("amount")
-      };
-
-      if (!expenseData.roommate || !expenseData.payment || !expenseData.description || !expenseData.amount) {
-        showStatus("Please fill all fields.", "text-red-600 dark:text-red-400");
-        return;
-      }
-
+    async function processSubmission(expenseData) {
       const submitBtn = form.querySelector("button[type='submit']");
       const originalText = submitBtn.textContent;
       submitBtn.textContent = "⏳ Sending...";
@@ -588,6 +637,32 @@
         submitBtn.textContent = originalText;
         submitBtn.disabled = false;
       }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const formData = new FormData(form);
+      const expenseData = {
+        roommate: formData.get("roommate"),
+        payment: formData.get("payment"),
+        description: formData.get("description"),
+        amount: formData.get("amount")
+      };
+
+      if (!expenseData.roommate || !expenseData.payment || !expenseData.description || !expenseData.amount) {
+        showStatus("Please fill all fields.", "text-red-600 dark:text-red-400");
+        return;
+      }
+
+      const amountValue = parseFloat(expenseData.amount);
+
+      if (!isNaN(amountValue) && amountValue >= LARGE_AMOUNT_THRESHOLD) {
+        showLargeAmountModal(expenseData, amountValue);
+        return;
+      }
+
+      await processSubmission(expenseData);
     });
 
     // =========================
